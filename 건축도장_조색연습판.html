@@ -35,6 +35,7 @@
 :root[data-theme="dark"] { --bg: #1e1e1e; --surface: #2a2a2a; --sunk: #383838; --ink: #eeeeee; --muted: #b4b4b4; --line: #505050; --edge: #8c8c8c; --field: #171717; --rim: rgba(255, 255, 255, 0.5); color-scheme: dark; }
 
 * { box-sizing: border-box; }
+html, button, input, label, select { touch-action: manipulation; }
 [hidden] { display: none !important; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.5; font-variant-numeric: tabular-nums; word-break: keep-all; overflow-wrap: break-word; }
 h1, h2, h3 { font-family: var(--font-display); font-weight: 400; margin: 0; line-height: 1.2; text-wrap: balance; }
@@ -117,7 +118,7 @@ h1 { font-size: 25px; white-space: nowrap; }
 .caps { display: grid; grid-template-columns: 1fr 1fr; align-items: baseline; font-size: 15px; }
 .caps span { padding-right: 10px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .caps b { font-family: var(--font-display); font-weight: 400; font-size: 20px; margin-left: 4px; }
-.chips { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-height: clamp(190px, calc(100svh - 456px), 470px); border-radius: 26px; overflow: hidden; box-shadow: 0 18px 34px -22px rgba(0, 0, 0, 0.55); }
+.chips { position: relative; display: grid; grid-template-columns: 1fr 1fr; min-height: clamp(190px, calc(100vh - 456px), 470px); min-height: clamp(190px, calc(100svh - 456px), 470px); border-radius: 26px; overflow: hidden; box-shadow: 0 18px 34px -22px rgba(0, 0, 0, 0.55); }
 .chip { position: relative; display: grid; place-items: center; min-width: 0; }
 .fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .chip.empty { background: #a0a0a0; }
@@ -291,7 +292,7 @@ h1 { font-size: 25px; white-space: nowrap; }
 @media (max-width: 1240px) {
   .can-g input { width: 60px; }
   .can-g { padding-right: 8px; }
-  .chips { min-height: clamp(190px, calc(100svh - 530px), 470px); }
+  .chips { min-height: clamp(190px, calc(100vh - 530px), 470px); min-height: clamp(190px, calc(100svh - 530px), 470px); }
   .booth-in { gap: 26px; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); }
   .shelf { grid-template-areas: "cup cup help" "inks inks inks" "tip tip opts"; }
 }
@@ -308,7 +309,7 @@ h1 { font-size: 25px; white-space: nowrap; }
   .tab { min-height: 48px; }
   h1 { padding-top: 6px; font-size: 23px; }
   .inks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .chips { min-height: clamp(210px, 32svh, 420px); }
+  .chips { min-height: clamp(210px, 32vh, 420px); min-height: clamp(210px, 32svh, 420px); }
   .details { grid-template-columns: minmax(0, 1fr); }
   .guide section { grid-template-columns: minmax(0, 1fr); }
   .guide section > *:not(h2), .guide section > h2 { grid-area: auto; }
@@ -328,7 +329,7 @@ h1 { font-size: 25px; white-space: nowrap; }
   .dots { left: 9px; right: 9px; }
   .booth-in { grid-template-columns: minmax(0, 1fr); gap: 10px; padding-block: 8px calc(10px + var(--sheet)); }
   .compare { gap: 4px 0; }
-  .chips { min-height: clamp(136px, calc(100svh - 700px), 240px); border-radius: 22px; }
+  .chips { min-height: clamp(136px, calc(100vh - 700px), 240px); min-height: clamp(136px, calc(100svh - 700px), 240px); border-radius: 22px; }
   .mix-empty svg { display: none; }
   .readout { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto; gap: 8px 14px; align-items: center; }
   .score { display: grid; gap: 3px; justify-items: start; }
@@ -520,7 +521,7 @@ h1 { font-size: 25px; white-space: nowrap; }
           <button class="btn" id="btn-reset">비우고 다시</button>
         </div>
         <div class="inks" id="inks"></div>
-        <p class="tip">캔의 작은 동그라미는 백색과 섞었을 때의 색입니다. g 숫자를 눌러 원하는 양을 바로 적을 수도 있습니다.</p>
+        <p class="tip"><span id="est-note">화면의 원색은 추정한 색입니다. 같은 g으로 섞어도 실제 도료와 색이 다를 수 있습니다. </span>캔의 작은 동그라미는 백색과 섞었을 때의 색입니다. g 숫자를 눌러 원하는 양을 바로 적을 수도 있습니다.</p>
       </div>
 
       <div class="details">
@@ -1231,7 +1232,7 @@ function checkPass() {
   if (scoreOf(de) < PASS) return;
   {
     t.passed = true;
-    fxPass(lab);
+    safely(() => fxPass(lab));
     let btns = `<button class="btn primary" data-card="1">결과 카드 보기</button>`, note = "";
     if (t.level) {
       const L = t.level;
@@ -1619,7 +1620,8 @@ function undoStep() {
 // 값과 색은 먼저 다 바뀌고, 움직임은 그 위에 잠깐 그렸다가 지운다.
 // 그래서 중간에 멈추거나 빨리 눌러도 화면에 남는 색은 늘 계산한 색이다.
 const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-const moving = () => !document.hidden && !calm.matches;
+const moving = () => !fx.broken && !document.hidden && !calm.matches;
+function safely(draw) { try { return draw(); } catch (e) { fx.broken = true; console.warn("움직임을 껐습니다:", e); try { fxStop(); } catch (e2) { /* 그릴 수 없는 브라우저 */ } } }
 const EMPTY_HEX = "#a0a0a0";
 const fx = { poured: null, target: null, targetHex: null, mixHex: null, roll: null, base: null, blobs: [], drain: null, bits: [], raf: 0 };
 const easeOut = (p) => 1 - Math.pow(1 - p, 3), easeInOut = (p) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
@@ -1687,7 +1689,7 @@ function fxPass(lab) {
 }
 function fxStop() { fx.roll = fx.drain = fx.base = null; fx.blobs = []; fx.bits = []; const c = $("fx"); c.width = c.height = 0; }
 function fxRun() { if (!fx.raf) fx.raf = requestAnimationFrame(fxFrame); fxPaint(performance.now()); }
-function fxFrame(now) { fx.raf = 0; if (!moving()) { fxStop(); return; } if (fxPaint(now)) fx.raf = requestAnimationFrame(fxFrame); else fxStop(); }
+function fxFrame(now) { fx.raf = 0; if (!moving()) { fxStop(); return; } if (safely(() => fxPaint(now))) fx.raf = requestAnimationFrame(fxFrame); else fxStop(); }
 
 // 캔에서 컵까지 물감 방울이 날아간다. 닿을 때까지 걸리는 시간(ms)을 돌려준다
 function fly(p, box, fxx, fyy) {
@@ -1723,11 +1725,17 @@ function blobPath(c, x, y, r, a, rough) {
   }
   c.closePath();
 }
+// roundRect는 iOS 16.4, 크롬 99부터 있어서, 없으면 직접 그린다
+function roundBox(c, x, y, w, h, r) {
+  if (c.roundRect) { c.roundRect(x, y, w, h, r); return; }
+  r = Math.min(r, w / 2, h / 2);
+  c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
 function drawRoller(c, x, y, w, h, hex, spin) {
   c.lineCap = c.lineJoin = "round"; c.strokeStyle = "#565656"; c.lineWidth = Math.max(2.5, h * 0.13);
   c.beginPath(); c.moveTo(x + w, y + h / 2); c.lineTo(x + w + h * 0.36, y + h / 2); c.lineTo(x + w + h * 0.36, y + h * 1.5); c.lineTo(x + w / 2, y + h * 1.5); c.lineTo(x + w / 2, y + h * 2.1); c.stroke();
-  c.fillStyle = "#2b2b2b"; c.beginPath(); c.roundRect(x + w / 2 - h * 0.23, y + h * 2.05, h * 0.46, h * 2.2, h * 0.23); c.fill();
-  c.save(); c.beginPath(); c.roundRect(x, y, w, h, h * 0.4); c.clip();
+  c.fillStyle = "#2b2b2b"; c.beginPath(); roundBox(c, x + w / 2 - h * 0.23, y + h * 2.05, h * 0.46, h * 2.2, h * 0.23); c.fill();
+  c.save(); c.beginPath(); roundBox(c, x, y, w, h, h * 0.4); c.clip();
   c.fillStyle = hex; c.fillRect(x, y, w, h);
   const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, "rgba(0,0,0,.2)"); g.addColorStop(0.35, "rgba(255,255,255,.3)"); g.addColorStop(1, "rgba(0,0,0,.34)");
   c.fillStyle = g; c.fillRect(x, y, w, h);
@@ -1873,7 +1881,7 @@ function renderPractice() {
 
   renderInks();
   const hexOf = (x) => xyzToHex(labToXyz(x)).hex;
-  fxSync(t, t ? hexOf(t.lab) : null, lab ? hexOf(lab) : null, tot);
+  safely(() => fxSync(t, t ? hexOf(t.lab) : null, lab ? hexOf(lab) : null, tot));
   $("total-g").textContent = fmt(tot);
   $("step-count").textContent = state.steps;
   $("waste-g").textContent = fmt(state.waste);
@@ -1883,6 +1891,7 @@ function renderPractice() {
   $("dir-seg").hidden = state.addOnly;
   $("dir-seg").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.dir === "-1") === state.minus)));
   $("dir-seg").classList.toggle("minus", state.minus);
+  $("est-note").hidden = JSON.stringify(state.cfg) !== JSON.stringify(DEFAULT_CFG);
   document.querySelectorAll(".preset").forEach((b) => b.setAttribute("aria-pressed", String(!!t && !t.level && !!t.recipe && t.name === b.dataset.preset)));
 
   // 배합표
